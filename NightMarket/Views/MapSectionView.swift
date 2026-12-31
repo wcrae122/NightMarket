@@ -1,7 +1,6 @@
 import SwiftUI
 import MapKit
 
-/// 地圖區塊：用 Marker 標出走訪過的夜市。
 struct MapSectionView: View {
     let markets: [NightMarketSpot]
 

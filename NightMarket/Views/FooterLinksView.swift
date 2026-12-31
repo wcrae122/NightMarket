@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 頁尾：Text 搭配 Markdown 語法，點擊文字即可打開連結。
 struct FooterLinksView: View {
     var body: some View {
         VStack(spacing: 12) {

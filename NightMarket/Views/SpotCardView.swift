@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 自訂形狀：上方圓拱、下方平直，用來裁切小吃照片。
 struct ArchShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -19,7 +18,6 @@ struct ArchShape: Shape {
     }
 }
 
-/// 小吃卡片：照片 + 名稱 + 夜市 + 評分，用 property 客製。
 struct SpotCardView: View {
     let spot: Spot
 

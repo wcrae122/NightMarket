@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 頁首：封面照片 + 圓形頭像 + 名字，全部用 property 傳入。
 struct HeaderView: View {
     let foodie: Foodie
 

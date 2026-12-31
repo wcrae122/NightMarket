@@ -1,7 +1,6 @@
 import Foundation
 import CoreLocation
 
-/// 一道私藏小吃。
 struct Spot: Identifiable {
     let id = UUID()
     let name: String
@@ -13,7 +12,6 @@ struct Spot: Identifiable {
     let note: String
 }
 
-/// 走訪過的夜市，用來放上地圖。
 struct NightMarketSpot: Identifiable {
     let id = UUID()
     let name: String
@@ -22,7 +20,6 @@ struct NightMarketSpot: Identifiable {
     let coordinate: CLLocationCoordinate2D
 }
 
-/// 個人檔案與統計數字。
 struct Foodie {
     let englishName: String
     let name: String
@@ -32,15 +29,12 @@ struct Foodie {
     let stats: [Stat]
 }
 
-/// 統計列上的單一項目。
 struct Stat: Identifiable {
     let id = UUID()
     let symbol: String
     let value: String
     let label: String
 }
-
-// MARK: - Sample data
 
 extension Foodie {
     static let sample = Foodie(

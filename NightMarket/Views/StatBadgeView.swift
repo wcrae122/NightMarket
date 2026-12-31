@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 統計列上的小卡：SF Symbol + 數字 + 說明，用 property 客製。
 struct StatBadgeView: View {
     let stat: Stat
 

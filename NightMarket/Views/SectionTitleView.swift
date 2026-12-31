@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 區塊標題：客製英文字型 + 中文副標，用 property 客製。
 struct SectionTitleView: View {
     let title: String
     let subtitle: String
