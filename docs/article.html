@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>用 SwiftUI 打造「夜市美食地圖」About 頁：從畫面拆解到互動實作</title>
+<meta name="author" content="吳承叡">
+</head>
+<body>
+<article>
+<h1>用 SwiftUI 打造「夜市美食地圖」About 頁：從畫面拆解到互動實作</h1>
+
+<p>這學期的 SwiftUI 作業要我們選一個喜歡的主題做一頁 About 頁面，於是我挑了最貼近生活的題目——台灣夜市。這篇文章不談太抽象的理論，而是照著專案的檔案結構，記錄我怎麼把一份作業需求拆成畫面、用 property 客製元件，最後補上 Dark mode、地圖與 Markdown 連結。</p>
+
+<h2>01｜先把整個 App 組起來：ScrollView 與五個區塊</h2>
+
+<p>專案的入口很簡單：WindowGroup 裡只放一個 ContentView，真正的內容都在 ContentView.swift。首頁用一個 ScrollView 包住垂直的 VStack，由上而下依序放入五個獨立的 View：封面、統計列、私藏清單、地圖和頁尾。</p>
+
+<pre><code>ScrollView {
+    VStack(spacing: 28) {
+        HeaderView(foodie: foodie)
+
+        HStack(spacing: 12) {
+            ForEach(foodie.stats) { stat in
+                StatBadgeView(stat: stat)
+            }
+        }
+
+        VStack(alignment: .leading, spacing: 14) {
+            SectionTitleView(title: "私藏清單", subtitle: "Picks")
+            ForEach(spots) { spot in
+                SpotCardView(spot: spot)
+            }
+        }
+
+        MapSectionView(markets: markets)
+        FooterLinksView()
+    }
+    .padding(.horizontal, 20)
+    .frame(maxWidth: 560)
+    .frame(maxWidth: .infinity)
+}</code></pre>
+
+<p>這段同時用到了課堂指定的 VStack 與 ScrollView。HStack 主要用來排列統計卡片、卡片內的資訊與膠囊標籤；ZStack 則用來疊放封面照片與黑色漸層，讓白色標題在熱鬧的街景上依然清楚。畫面中的文字與照片分別由 Text 和 Image 顯示。</p>
+
+<p>因為每個區塊都是獨立的 View 型別，主畫面讀起來就像在列清單。之後想調整順序或間距，只需要動這一個檔案。</p>
+
+<figure><img src="https://raw.githubusercontent.com/wcrae122/NightMarket/main/docs/light.png" alt="NightMarket 頁首畫面"></figure>
+
+<h2>02｜元件化：同一個 View，換不同 Property 就能重用</h2>
+
+<p>當畫面開始變多，把介面全部寫在同一個檔案會越來越難調整。我把共用的小元件拆成獨立的檔案，例如 HeaderView 負責封面與頭像、StatBadgeView 負責統計小卡、SpotCardView 負責小吃卡片、MapSectionView 負責地圖，通用的小標題則放在 SectionTitleView。</p>
+
+<p>其中 StatBadgeView 是我很常用的小卡：只要傳入一個 Stat 資料，就能顯示 SF Symbol、數字與說明。</p>
+
+<pre><code>struct StatBadgeView: View {
+    let stat: Stat
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: stat.symbol)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Theme.brand)
+                .frame(width: 40, height: 40)
+                .background(Theme.tagFill, in: Circle())
+
+            Text(stat.value)
+                .font(.rounded(20, weight: .heavy))
+                .foregroundStyle(Theme.ink)
+
+            Text(stat.label)
+                .font(.rounded(12, weight: .medium))
+                .foregroundStyle(Theme.inkSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}</code></pre>
+
+<p>畫面只要傳入不同的 stat，就能得到三張排版一致的小卡，不需要在每個地方重新寫一次背景、圓角與陰影。這就是「自訂 View 的 property」在實際專案中的用途：</p>
+
+<pre><code>HStack(spacing: 12) {
+    ForEach(foodie.stats) { stat in
+        StatBadgeView(stat: stat)
+    }
+}</code></pre>
+
+<p>SectionTitleView 也採用同樣的做法，傳入 title 與 subtitle 就能得到一致的區塊標題。</p>
+
+<h2>03｜Assets、SF Symbols 與 Modifier：把外觀寫進元件裡</h2>
+
+<p>照片全部放在 Assets.xcassets 裡，程式直接用 Image("oyster")、Image("nightmarket") 讀取；星星、地點、愛心等圖示則一律使用 SF Symbols，省去準備圖檔的麻煩，也能隨系統字重自動縮放。</p>
+
+<p>小吃卡片 SpotCardView 是 modifier 用得最多的地方：</p>
+
+<pre><code>HStack(alignment: .center, spacing: 16) {
+    Image(spot.image)
+        .resizable()
+        .scaledToFill()
+        .frame(width: 104, height: 116)
+        .clipShape(ArchShape())
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: spot.symbol)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white)
+                .padding(6)
+                .background(Theme.brand, in: Circle())
+                .padding(6)
+        }
+
+    VStack(alignment: .leading, spacing: 6) {
+        Text(spot.name)
+            .font(.rounded(20, weight: .heavy))
+        Text(spot.note)
+            .font(.rounded(13))
+            .foregroundStyle(Theme.inkSecondary)
+            .lineLimit(2)
+    }
+}</code></pre>
+
+<p>這段包含了很多反覆使用的 modifier：.font() 控制字體、.foregroundStyle() 設定前景色、.frame() 固定圖片尺寸、.clipShape() 裁切形狀、.overlay() 疊上小圖示、.background() 加上卡片底色、.shadow() 做出層次。</p>
+
+<figure><img src="https://raw.githubusercontent.com/wcrae122/NightMarket/main/docs/picks.png" alt="私藏清單畫面"></figure>
+
+<h2>04｜自訂字型與 Light / Dark Mode：讓樣式集中管理</h2>
+
+<p>這次沒有讓所有畫面各自決定字型與顏色，而是集中放在 Theme.swift。英文標題使用 Google Fonts 的 Pacifico，字型檔透過 Info.plist 的 UIAppFonts 註冊，再用 Font.custom 呼叫；中文內文則保留系統的圓體設計，因為中文字型檔動輒十幾 MB，只讓英文標題負責吸睛。</p>
+
+<pre><code>enum Theme {
+    static let brand = Color("Brand")
+    static let background = Color("Background")
+    static let card = Color("Card")
+    static let ink = Color("Ink")
+    static let inkSecondary = Color("InkSecondary")
+    static let tagFill = Color("TagFill")
+    static let titleFontName = "Pacifico-Regular"
+}
+
+extension Font {
+    static func display(_ size: CGFloat) -> Font {
+        .custom(Theme.titleFontName, size: size)
+    }
+}</code></pre>
+
+<p>顏色也採取同樣做法：所有色票都放在 Assets.xcassets，每個 Color Set 各給一組淺色與深色值，程式只寫 Color("Brand")、Color("Background") 這類名稱。App 就會自動跟隨系統切換，暖橘色在深色模式下稍微提亮，背景則從米白變成深咖啡色，完全不需要在每個 View 裡判斷 colorScheme。</p>
+
+<pre><code>Text(foodie.englishName)
+    .font(.display(30))
+    .foregroundStyle(.white)
+
+Text(foodie.name)
+    .font(.rounded(18, weight: .semibold))
+    .foregroundStyle(.white.opacity(0.92))</code></pre>
+
+<h2>05｜自訂裁切形狀：用 Path 做出拱門造型</h2>
+
+<p>小吃照片不是普通的圓角矩形，而是一個自己寫的 Shape。核心概念很直接：先以圓弧和直線定義輪廓，再用 SwiftUI 的 Path 把它們連起來。</p>
+
+<pre><code>struct ArchShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addArc(
+            center: CGPoint(x: rect.midX, y: rect.midY),
+            radius: rect.width / 2,
+            startAngle: .degrees(180),
+            endAngle: .degrees(0),
+            clockwise: false
+        )
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}</code></pre>
+
+<p>因為每個座標都用圖片寬高的比例計算，所以放大或縮小圖片時，輪廓仍能維持原本的比例。接著只要呼叫：</p>
+
+<pre><code>Image(spot.image)
+    .resizable()
+    .scaledToFill()
+    .frame(width: 104, height: 116)
+    .clipShape(ArchShape())</code></pre>
+
+<p>同一個 Shape 可以用在每一張小吃卡片上，讓清單多一點記憶點。</p>
+
+<h2>06｜Text 也可以是連結：用 Markdown 延伸閱讀</h2>
+
+<p>除了標題和介紹段落，我也利用 Text 支援的 Markdown 超連結，讓讀者可以從文字直接前往社群平台。</p>
+
+<pre><code>Text("深夜嘴饞時，歡迎來我的 [Instagram](https://www.instagram.com) 與 [GitHub](https://github.com) 晃晃，或到 [Medium](https://medium.com) 看完整食記。")
+    .font(.rounded(15, weight: .medium))
+    .foregroundStyle(Theme.inkSecondary)
+    .multilineTextAlignment(.center)
+    .tint(Theme.brand)</code></pre>
+
+<p>中括號與小括號就是 Markdown 連結語法；SwiftUI 會在文字中呈現可點擊的超連結，再用 tint 統一連結顏色，完全不需要另外做按鈕。對一頁人物誌來說，這比堆疊一排連結按鈕更接近閱讀文章的感覺。</p>
+
+<h2>07｜用 MapKit 呈現夜市足跡：Map 與 Marker</h2>
+
+<p>MapKit 是這次最有互動感的部分。我整理了士林、逢甲、花園三個走訪過的夜市，讓讀者可以在地圖上看到相對位置。</p>
+
+<pre><code>Map(position: $camera) {
+    ForEach(markets) { market in
+        Marker(market.name, systemImage: market.symbol,
+               coordinate: market.coordinate)
+            .tint(Theme.brand)
+    }
+}
+.mapStyle(.standard(pointsOfInterest: .excludingAll))
+.frame(height: 280)
+.clipShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))</code></pre>
+
+<p>相機位置用 @State 的 MapCameraPosition 控制，一開啟就剛好把台灣西半部放進畫面；mapStyle 則關掉原生興趣點，避免地圖被其他商家圖示淹沒。</p>
+
+<figure><img src="https://raw.githubusercontent.com/wcrae122/NightMarket/main/docs/map.png" alt="夜市足跡地圖與頁尾連結"></figure>
+
+<h2>08｜資料與畫面分離：用 Struct 管理內容</h2>
+
+<p>當內容增加後，我沒有把每道小吃的名稱、評分、價格全部硬寫在 View 中，而是整理成 Spot 與 NightMarketSpot 兩個 struct，再集中放在 Spot.swift 的 sample data 裡。</p>
+
+<pre><code>struct Spot: Identifiable {
+    let id = UUID()
+    let name: String
+    let nightMarket: String
+    let image: String
+    let rating: Double
+    let price: String
+    let symbol: String
+    let note: String
+}
+
+extension Spot {
+    static let samples: [Spot] = [
+        Spot(name: "蚵仔煎", nightMarket: "士林夜市", image: "oyster",
+             rating: 4.8, price: "$70", symbol: "flame.fill",
+             note: "外皮焦香、醬料微甜，每次去必排。")
+    ]
+}</code></pre>
+
+<p>畫面只負責顯示，資料只負責描述內容。之後想新增一道小吃或換一張照片，只需要改資料，不需要動到任何 View。</p>
+
+<h2>09｜總結</h2>
+
+<p>對我來說，這次收穫不只是把作業要求全部放進專案，而是理解它們怎麼合作：</p>
+
+<p>VStack、HStack、ZStack 和 ScrollView 決定畫面結構。</p>
+
+<p>獨立 View、property 和 modifier 讓介面重用且易維護。</p>
+
+<p>Asset Catalog、SF Symbols、字型與色彩主題統一視覺。</p>
+
+<p>Shape、Path 和 clipShape 增加設計辨識度。</p>
+
+<p>Text 的 Markdown 連結與 MapKit 讓閱讀走向互動。</p>
+
+<p>回到最初的想法，我想做的不是讓大家在 App 裡看完一頁夜市介紹，而是讓每一道熟悉的小吃，成為下一次走進夜市的理由。</p>
+
+<p>專案原始碼放在 GitHub：<a href="https://github.com/wcrae122/NightMarket">https://github.com/wcrae122/NightMarket</a>，歡迎取用與指教。</p>
+
+<p>本作品為非營利的 SwiftUI 課堂練習，照片與字型出處整理於專案內的 CREDITS.md。</p>
+
+</article>
+</body>
+</html>
