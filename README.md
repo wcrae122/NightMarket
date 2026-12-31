@@ -39,4 +39,6 @@
 
 ## 截圖
 
-![NightMarket 截圖](docs/light.png)
+| 頁首 | 私藏清單 | 地圖與頁尾 |
+| --- | --- | --- |
+| ![頁首](docs/light.png) | ![私藏清單](docs/picks.png) | ![地圖與頁尾](docs/map.png) |
